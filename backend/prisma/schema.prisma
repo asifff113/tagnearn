@@ -1,0 +1,1008 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==================== ENUMS ====================
+
+enum UserRole {
+  USER
+  BUSINESS
+  ADMIN
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  TWITTER
+  TIKTOK
+  YOUTUBE
+}
+
+enum SubscriptionTier {
+  FREE
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum PostStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVISION_REQUESTED
+  PAID
+  VERIFIED
+  PENDING_REVIEW
+}
+
+enum EarningType {
+  POST_PAYMENT
+  BONUS
+  REFERRAL
+  STREAK_BONUS
+  LEVEL_UP_BONUS
+  WITHDRAWAL
+}
+
+enum EarningStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum PaymentMethod {
+  BKASH
+  NAGAD
+  BANK_TRANSFER
+  PAYPAL
+}
+
+enum WithdrawalStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum NotificationType {
+  CAMPAIGN
+  CAMPAIGN_INVITATION
+  PAYMENT
+  POST
+  POST_APPROVED
+  POST_REJECTED
+  PAYOUT_PROCESSED
+  DEADLINE_REMINDER
+  MESSAGE
+  BADGE_EARNED
+  LEVEL_UP
+  SYSTEM
+  CONTRACT_SIGNED
+  CONTRACT_CANCELLED
+  DISPUTE
+  OFFER
+  OFFER_RECEIVED
+  OFFER_RESPONSE
+  SUPPORT
+}
+
+enum KYCStatus {
+  NOT_SUBMITTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum KYCDocumentType {
+  NID
+  PASSPORT
+  DRIVING_LICENSE
+  TRADE_LICENSE
+  BUSINESS_REGISTRATION
+}
+
+enum ContractStatus {
+  DRAFT
+  SENT
+  PENDING_SIGNATURE
+  BRAND_SIGNED
+  CREATOR_SIGNED
+  ACTIVE
+  ACCEPTED
+  REJECTED
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  WITHDRAWN
+  COUNTERED
+}
+
+enum ParticipationStatus {
+  APPLIED
+  APPROVED
+  REJECTED
+  ACTIVE
+  SUBMITTED
+  COMPLETED
+  WITHDRAWN
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  CLOSED
+  AWAITING_RESPONSE
+}
+
+enum DisputeType {
+  PAYMENT
+  CONTENT
+  CONTRACT
+  OTHER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_RESPONSE
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  APPROVE
+  REJECT
+  PAYOUT
+  LOGIN
+  LOGOUT
+  USER_ACTIVATED
+  USER_DEACTIVATED
+  FEATURE_FLAG_UPDATED
+  PASSWORD_CHANGE
+  ROLE_CHANGE
+}
+
+enum CreatorLevel {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+  DIAMOND
+}
+
+enum BadgeType {
+  RISING_STAR
+  VERIFIED_PARTNER
+  ELITE_INFLUENCER
+  TOP_PERFORMER
+  CONSISTENT_CREATOR
+  EARLY_ADOPTER
+  REFERRAL_CHAMPION
+  PERFECT_RATING
+  STREAK_MASTER
+  CAMPAIGN_CHAMPION
+}
+
+enum CampaignType {
+  PRODUCT_LAUNCH
+  APP_INSTALL
+  STORE_VISIT
+  BRAND_AWARENESS
+  EVENT_PROMOTION
+  CUSTOM
+}
+
+enum ContentType {
+  POST
+  STORY
+  REEL
+  VIDEO
+  LIVE
+  CAROUSEL
+}
+
+// ==================== CORE MODELS ====================
+
+model User {
+  id                String       @id @default(uuid())
+  email             String       @unique
+  password          String
+  name              String
+  username          String       @unique
+  avatar            String?
+  profileImage      String?
+  bio               String?
+  phone             String?
+  country           String       @default("BD")
+  language          String       @default("en")
+  company           String?      // For business users
+  instagramHandle   String?
+  followerCount     Int          @default(0)
+  engagementRate    Float        @default(0)
+  isVerified        Boolean      @default(false)
+  isEmailVerified   Boolean      @default(false)
+  isPhoneVerified   Boolean      @default(false)
+  isActive          Boolean      @default(true)
+  role              UserRole     @default(USER)
+  totalEarnings     Float        @default(0)
+  availableBalance  Float        @default(0)
+  pendingBalance    Float        @default(0)
+  creatorLevel      CreatorLevel @default(BRONZE)
+  levelPoints       Int          @default(0)
+  completionRate    Float        @default(0)
+  responseTime      Int          @default(0) // Average response time in hours
+  onTimeDelivery    Float        @default(100)
+  totalCampaigns    Int          @default(0)
+  currentStreak     Int          @default(0)
+  longestStreak     Int          @default(0)
+  lastActiveAt      DateTime     @default(now())
+  lastLogin         DateTime?
+  twoFactorEnabled  Boolean      @default(false)
+  twoFactorSecret   String?
+  profileBoostUntil DateTime?
+  referralCode      String?      @unique
+  referredBy        String?
+  kycStatus         KYCStatus    @default(NOT_SUBMITTED)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  referrer          User?          @relation("Referrals", fields: [referredBy], references: [id])
+  referrals         User[]         @relation("Referrals")
+  socialLinks       SocialLink[]
+  business          Business?
+  posts             Post[]
+  campaigns         Campaign[]
+  earnings          Earning[]
+  withdrawals       Withdrawal[]
+  notifications     Notification[]
+  kycDocuments      KYCDocument[]
+  refreshTokens     RefreshToken[]
+  participations    CampaignParticipation[]
+  sentMessages      Message[]      @relation("SentMessages")
+  receivedMessages  Message[]      @relation("ReceivedMessages")
+  givenRatings      Rating[]       @relation("RatingFrom")
+  receivedRatings   Rating[]       @relation("RatingTo")
+  badges            UserBadge[]
+  auditLogs         AuditLog[]
+  disputesCreated   Dispute[]      @relation("DisputeCreator")
+  disputesAgainst   Dispute[]      @relation("DisputeAgainst")
+  tickets           SupportTicket[]
+  creatorContracts  Contract[]     @relation("ContractCreator")
+  brandContracts    Contract[]     @relation("ContractBrand")
+  creatorOffers     Offer[]        @relation("OfferCreator")
+  brandOffers       Offer[]        @relation("OfferBrand")
+  conversations     ConversationParticipant[]
+  walletTransactions WalletTransaction[]
+  analyticsEvents   AnalyticsEvent[]
+  resolvedDisputes  Dispute[]      @relation("DisputeResolver")
+  assignedTickets   SupportTicket[] @relation("TicketAssignee")
+  referralsSent     Referral[]     @relation("ReferralSender")
+  referralsReceived Referral[]     @relation("ReferralReceiver")
+
+  @@map("users")
+}
+
+model SocialLink {
+  id           String         @id @default(uuid())
+  userId       String
+  platform     SocialPlatform
+  url          String
+  username     String
+  followers    Int            @default(0)
+  following    Int            @default(0)
+  posts        Int            @default(0)
+  avgLikes     Int            @default(0)
+  avgComments  Int            @default(0)
+  engagementRate Float        @default(0)
+  isVerified   Boolean        @default(false)
+  accessToken  String?
+  refreshToken String?
+  tokenExpiry  DateTime?
+  lastSyncedAt DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platform, username])
+  @@map("social_links")
+}
+
+model Business {
+  id               String           @id @default(uuid())
+  userId           String           @unique
+  companyName      String
+  logo             String?
+  description      String?
+  website          String?
+  industry         String
+  address          String?
+  city             String?
+  country          String           @default("BD")
+  subscriptionTier SubscriptionTier @default(FREE)
+  subscriptionExpiry DateTime?
+  totalSpent       Float            @default(0)
+  totalCampaigns   Int              @default(0)
+  activeCampaigns  Int              @default(0)
+  avgRating        Float            @default(0)
+  totalRatings     Int              @default(0)
+  isVerified       Boolean          @default(false)
+  kycStatus        KYCStatus        @default(NOT_SUBMITTED)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns   Campaign[]
+  kycDocuments KYCDocument[]
+
+  @@map("businesses")
+}
+
+// ==================== KYC & VERIFICATION ====================
+
+model KYCDocument {
+  id           String           @id @default(uuid())
+  userId       String?
+  businessId   String?
+  documentType KYCDocumentType
+  documentUrl  String
+  documentNumber String?
+  expiryDate   DateTime?
+  status       KYCStatus        @default(PENDING)
+  rejectionReason String?
+  verifiedAt   DateTime?
+  verifiedBy   String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("kyc_documents")
+}
+
+// ==================== AUTH & SECURITY ====================
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  device    String?
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ==================== CAMPAIGNS ====================
+
+model Campaign {
+  id              String           @id @default(uuid())
+  businessId      String
+  userId          String           // Direct link to campaign owner user
+  title           String
+  description     String
+  requirements    String
+  guidelines      String?
+  hashtags        String[]
+  targetPlatforms SocialPlatform[]
+  contentTypes    ContentType[]
+  campaignType    CampaignType     @default(CUSTOM)
+  budget          Float
+  remainingBudget Float
+  escrowAmount    Float            @default(0)
+  
+  // Dynamic payment rates
+  paymentPerPost  Float            // Legacy/fallback fixed rate
+  ratePerThousandFollowers Float   @default(0.50)  // Base rate per 1K followers
+  ratePerLike     Float            @default(0.001) // Bonus per like
+  ratePerComment  Float            @default(0.01)  // Bonus per comment
+  ratePerShare    Float            @default(0.02)  // Bonus per share
+  ratePerView     Float            @default(0.0001) // Bonus per view
+  minPaymentPerPost Float?         // Minimum guaranteed payment per post
+  maxPaymentPerPost Float?         // Maximum cap per post
+  bonusPerEngagement Float?        // Legacy field
+  
+  minFollowers    Int              @default(2000)
+  maxFollowers    Int?
+  targetCountries String[]
+  targetNiches    String[]
+  targetGender    String?
+  targetAgeMin    Int?
+  targetAgeMax    Int?
+  maxParticipants Int?
+  currentParticipants Int          @default(0)
+  autoApprove     Boolean          @default(false)
+  requiresApproval Boolean         @default(true)
+  startDate       DateTime
+  endDate         DateTime
+  submissionDeadline DateTime?
+  status          CampaignStatus   @default(DRAFT)
+  imageUrl        String?
+  bannerUrl       String?
+  totalPosts      Int              @default(0)
+  approvedPosts   Int              @default(0)
+  totalEngagement Int              @default(0)
+  totalReach      Int              @default(0)
+  avgEngagementRate Float          @default(0)
+  isFeatured      Boolean          @default(false)
+  templateId      String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  business       Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user           User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template       CampaignTemplate?       @relation(fields: [templateId], references: [id])
+  posts          Post[]
+  participations CampaignParticipation[]
+  contracts      Contract[]
+  offers         Offer[]
+
+  @@map("campaigns")
+}
+
+model CampaignTemplate {
+  id                   String         @id @default(uuid())
+  name                 String
+  description          String
+  campaignType         CampaignType
+  category             String?
+  requirements         String
+  guidelines           String?
+  hashtags             String[]
+  contentTypes         ContentType[]
+  defaultBudget        Float?
+  suggestedRate        Float?
+  defaultDeliverables  String[]       @default([])
+  defaultRequirements  String?
+  isPublic             Boolean        @default(true)
+  isActive             Boolean        @default(true)
+  usageCount           Int            @default(0)
+  useCount             Int            @default(0) // Alias for ordering
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  campaigns Campaign[]
+
+  @@map("campaign_templates")
+}
+
+model CampaignParticipation {
+  id              String              @id @default(uuid())
+  campaignId      String
+  userId          String
+  status          ParticipationStatus @default(APPLIED)
+  appliedAt       DateTime            @default(now())
+  approvedAt      DateTime?
+  submittedAt     DateTime?
+  completedAt     DateTime?
+  rejectionReason String?
+  notes           String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId])
+  @@map("campaign_participations")
+}
+
+// ==================== OFFERS & CONTRACTS ====================
+
+model Offer {
+  id             String      @id @default(uuid())
+  campaignId     String
+  creatorId      String
+  brandId        String
+  offeredRate    Float
+  counterRate    Float?
+  acceptedRate   Float?
+  deliverables   String
+  counterMessage String?
+  deadline       DateTime?
+  message        String?
+  status         OfferStatus @default(PENDING)
+  expiresAt      DateTime
+  respondedAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  campaign Campaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creator  User       @relation("OfferCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  brand    User       @relation("OfferBrand", fields: [brandId], references: [id], onDelete: Cascade)
+  contract Contract?
+
+  @@map("offers")
+}
+
+model Contract {
+  id              String         @id @default(uuid())
+  campaignId      String
+  creatorId       String
+  brandId         String
+  offerId         String?        @unique
+  title           String
+  terms           String
+  deliverables    String
+  revisionLimit   Int            @default(2)
+  revisionsUsed   Int            @default(0)
+  agreedRate      Float
+  finalPayout     Float?
+  deadline        DateTime
+  status          ContractStatus @default(DRAFT)
+  signedByCreator Boolean        @default(false)
+  signedByBrand   Boolean        @default(false)
+  creatorSignedAt DateTime?
+  brandSignedAt   DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelledBy     String?
+  cancellationReason String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creator  User     @relation("ContractCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  brand    User     @relation("ContractBrand", fields: [brandId], references: [id], onDelete: Cascade)
+  offer    Offer?   @relation(fields: [offerId], references: [id])
+  disputes Dispute[]
+
+  @@map("contracts")
+}
+
+// ==================== POSTS & CONTENT ====================
+
+model Post {
+  id              String         @id @default(uuid())
+  userId          String
+  campaignId      String
+  platform        SocialPlatform
+  contentType     ContentType    @default(POST)
+  postUrl         String
+  screenshotUrl   String?
+  screenshotHash  String?
+  caption         String?
+  hashtags        String[]
+  likes           Int            @default(0)
+  comments        Int            @default(0)
+  shares          Int            @default(0)
+  saves           Int            @default(0)
+  views           Int            @default(0)
+  reach           Int            @default(0)
+  impressions     Int            @default(0)
+  engagementRate  Float          @default(0)
+  status          PostStatus     @default(PENDING)
+  earnings        Float          @default(0)
+  rejectionReason String?
+  revisionNotes   String?
+  submittedAt     DateTime       @default(now())
+  reviewedAt      DateTime?
+  reviewedBy      String?
+  verifiedAt      DateTime?
+  paidAt          DateTime?
+  trackingEndsAt  DateTime?
+  isVerified      Boolean        @default(false)
+  isFlagged       Boolean        @default(false)
+  flagReason      String?
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  earning  Earning[]
+
+  @@map("posts")
+}
+
+// ==================== FINANCIAL ====================
+
+model Earning {
+  id            String        @id @default(uuid())
+  userId        String
+  postId        String?
+  referralId    String?
+  amount        Float
+  fee           Float         @default(0)
+  netAmount     Float
+  type          EarningType
+  status        EarningStatus @default(PENDING)
+  description   String
+  transactionId String?       @unique
+  createdAt     DateTime      @default(now())
+  processedAt   DateTime?
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@map("earnings")
+}
+
+model Withdrawal {
+  id              String           @id @default(uuid())
+  userId          String
+  amount          Float
+  fee             Float            @default(0)
+  netAmount       Float
+  paymentMethod   PaymentMethod
+  accountDetails  String
+  accountName     String?
+  transactionId   String?
+  status          WithdrawalStatus @default(PENDING)
+  failureReason   String?
+  requestedAt     DateTime         @default(now())
+  processedAt     DateTime?
+  processedBy     String?
+  receiptUrl      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("withdrawals")
+}
+
+model WalletTransaction {
+  id            String   @id @default(uuid())
+  userId        String
+  amount        Float
+  balanceBefore Float
+  balanceAfter  Float
+  type          String   // CREDIT, DEBIT, ESCROW_LOCK, ESCROW_RELEASE
+  reference     String   // Reference to earning/withdrawal/etc
+  referenceType String   // EARNING, WITHDRAWAL, ESCROW
+  description   String
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("wallet_transactions")
+}
+
+// ==================== MESSAGING ====================
+
+model Conversation {
+  id           String   @id @default(uuid())
+  title        String?
+  isGroup      Boolean  @default(false)
+  campaignId   String?
+  lastMessage  String?
+  lastMessageAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String   @id @default(uuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  isArchived     Boolean  @default(false)
+  isMuted        Boolean  @default(false)
+  joinedAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  conversationId String
+  senderId       String
+  receiverId     String?
+  content        String
+  attachmentUrl  String?
+  attachmentType String?
+  isRead         Boolean  @default(false)
+  isEdited       Boolean  @default(false)
+  isDeleted      Boolean  @default(false)
+  replyToId      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver     User?        @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  replyTo      Message?     @relation("MessageReplies", fields: [replyToId], references: [id])
+  replies      Message[]    @relation("MessageReplies")
+
+  @@map("messages")
+}
+
+model MessageTemplate {
+  id        String   @id @default(uuid())
+  name      String
+  content   String
+  category  String
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("message_templates")
+}
+
+// ==================== RATINGS & REPUTATION ====================
+
+model Rating {
+  id           String   @id @default(uuid())
+  fromUserId   String
+  toUserId     String
+  campaignId   String?
+  postId       String?
+  score        Int      // 1-5
+  review       String?
+  communication Int?    // 1-5
+  quality      Int?     // 1-5
+  timeliness   Int?     // 1-5
+  professionalism Int?  // 1-5
+  isPublic     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  fromUser User @relation("RatingFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser   User @relation("RatingTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId, campaignId])
+  @@map("ratings")
+}
+
+model UserBadge {
+  id        String    @id @default(uuid())
+  userId    String
+  badge     BadgeType
+  earnedAt  DateTime  @default(now())
+  expiresAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badge])
+  @@map("user_badges")
+}
+
+// ==================== REFERRALS ====================
+
+model Referral {
+  id           String   @id @default(uuid())
+  referrerId   String
+  referredId   String
+  type         String   // CREATOR, BUSINESS
+  status       String   // PENDING, COMPLETED, REWARDED
+  rewardAmount Float?
+  rewardedAt   DateTime?
+  createdAt    DateTime @default(now())
+
+  referrer User @relation("ReferralSender", fields: [referrerId], references: [id], onDelete: Cascade)
+  referred User @relation("ReferralReceiver", fields: [referredId], references: [id], onDelete: Cascade)
+
+  @@unique([referrerId, referredId])
+  @@map("referrals")
+}
+
+// ==================== NOTIFICATIONS ====================
+
+model Notification {
+  id          String           @id @default(uuid())
+  userId      String
+  title       String
+  message     String
+  type        NotificationType
+  actionUrl   String?
+  metadata    Json?
+  isRead      Boolean          @default(false)
+  isPushed    Boolean          @default(false)
+  isEmailed   Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  readAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id                    String  @id @default(uuid())
+  userId                String  @unique
+  emailCampaignInvites  Boolean @default(true)
+  emailPostUpdates      Boolean @default(true)
+  emailPayments         Boolean @default(true)
+  emailMarketing        Boolean @default(false)
+  pushCampaignInvites   Boolean @default(true)
+  pushPostUpdates       Boolean @default(true)
+  pushPayments          Boolean @default(true)
+  pushMessages          Boolean @default(true)
+
+  @@map("notification_preferences")
+}
+
+// ==================== DISPUTES & SUPPORT ====================
+
+model Dispute {
+  id            String        @id @default(uuid())
+  creatorId     String
+  againstId     String
+  contractId    String?
+  campaignId    String?
+  postId        String?
+  type          DisputeType
+  title         String
+  description   String
+  evidence      String[]
+  status        DisputeStatus @default(OPEN)
+  resolution    String?
+  resolvedAt    DateTime?
+  resolvedBy    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  creator  User      @relation("DisputeCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  against  User      @relation("DisputeAgainst", fields: [againstId], references: [id], onDelete: Cascade)
+  resolver User?     @relation("DisputeResolver", fields: [resolvedBy], references: [id])
+  contract Contract? @relation(fields: [contractId], references: [id])
+
+  @@map("disputes")
+}
+
+model SupportTicket {
+  id           String         @id @default(uuid())
+  ticketNumber String?        @unique
+  userId       String
+  subject      String
+  description  String
+  category     String
+  priority     TicketPriority @default(MEDIUM)
+  status       TicketStatus   @default(OPEN)
+  assignedTo   String?
+  attachments  String[]       @default([])
+  resolvedAt   DateTime?
+  closedAt     DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignee User?           @relation("TicketAssignee", fields: [assignedTo], references: [id])
+  messages TicketMessage[]
+
+  @@map("support_tickets")
+}
+
+model TicketMessage {
+  id        String   @id @default(uuid())
+  ticketId  String
+  senderId  String
+  message   String
+  isStaff   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@map("ticket_messages")
+}
+
+// ==================== ADMIN & SYSTEM ====================
+
+model AuditLog {
+  id          String      @id @default(uuid())
+  userId      String?
+  action      AuditAction
+  entityType  String
+  entityId    String
+  oldValue    Json?
+  newValue    Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+  @@map("audit_logs")
+}
+
+model FeatureFlag {
+  id                String   @id @default(uuid())
+  name              String   @unique
+  description       String?
+  isEnabled         Boolean  @default(false)
+  percentage        Int      @default(100) // Rollout percentage
+  rolloutPercentage Int      @default(100) // Rollout percentage (alias)
+  enabledForRoles   String[] @default([])
+  conditions        Json?    // Additional conditions
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("feature_flags")
+}
+
+model SystemSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  type      String   // STRING, NUMBER, BOOLEAN, JSON
+  category  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+// ==================== ANALYTICS ====================
+
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  userId    String?
+  event     String
+  properties Json?
+  sessionId String?
+  platform  String?
+  device    String?
+  country   String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([event, createdAt])
+  @@index([userId, createdAt])
+  @@map("analytics_events")
+}
+
+model DailyStats {
+  id                 String   @id @default(uuid())
+  date               DateTime @unique
+  newUsers           Int      @default(0)
+  newBusinesses      Int      @default(0)
+  newCampaigns       Int      @default(0)
+  newPosts           Int      @default(0)
+  totalEarnings      Float    @default(0)
+  totalPayouts       Float    @default(0)
+  activeUsers        Int      @default(0)
+  completedContracts Int      @default(0)
+  totalVolume        Float    @default(0)
+  totalWithdrawals   Float    @default(0)
+  platformRevenue    Float    @default(0)
+  createdAt          DateTime @default(now())
+
+  @@map("daily_stats")
+}
